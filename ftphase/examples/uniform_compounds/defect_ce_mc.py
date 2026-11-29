@@ -51,7 +51,7 @@ def cells(system, name, rpair=4.0):
     from ase.io import read, write
     from ftphase.defect_ce import training_plan
     import run_defects as rd
-    cfg, c, calc, base, eq, f, res = rd._setup(system, name); A, B = cfg["elements"]; rep, psc = c["sizes"][-1]; sc = base.repeat(rep); N = len(sc); out = _dirs(system, name)
+    cfg, c, calc, base, eq, f, res = rd._setup(system, name); A, B = cfg["elements"]; rep, psc = c["sizes"][int(os.environ.get("CE_SIZE_INDEX", -1))]; sc = base.repeat(rep); N = len(sc); out = _dirs(system, name)      # CE_SIZE_INDEX: which of the system's cell sizes is the training cell (default: the largest)
     sym = np.array(sc.get_chemical_symbols()); plan = training_plan(sc, A, B, rpair=rpair, blocks=rep)
     fh = os.path.join(out, "harvest.extxyz")           # configurations the Monte Carlo ran into (`harvest`): computed and added to the training set
     if os.path.exists(fh):
@@ -185,4 +185,6 @@ def lattice(system, name, cell=2, dx=None, step=0.025):
 
 
 if __name__ == "__main__":
+    import run_defects as _rd
+    TS = tuple(float(v) for v in _rd.SYSTEMS[sys.argv[1]]().get("ce_T", TS))        # temperatures of the expansions / Monte Carlo: per system (default 300, 500, 700 K)
     {"cells": cells, "check": check, "fit": fit, "harvest": harvest, "mc": mc, "lattice": lattice, "harvest_lattice": harvest_lattice, "compare": compare}[sys.argv[3]](sys.argv[1], sys.argv[2])

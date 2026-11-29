@@ -5,7 +5,9 @@
 1. single-defect cells (4 point defects x 3 cell sizes) for every compound that has none yet,
 2. multi-defect cells with the default numbers of defects (2, 4, 8, 12) on both sides,
 3. assemble (assemble.py): hull, widths, which compound sides touch the edge of the compositions covered by the multi-defect cells,
-4. for those sides: cells with more defects (ftphase.compounds.next_defect_counts), then 3 again,
+4. for those sides: cells with more defects (ftphase.compounds.next_defect_counts), their structure check (run_defects.py check), then 3 again;
+   a side whose cells leave the parent structure on relaxation is not extended (the phase is not mechanically stable there at 0 K and the
+   0 K relaxation + quasi-harmonic route cannot describe it: Ni-rich B2 with GRACE-1L beyond x ~ 0.60),
 until no side is at the edge, the cells cannot hold more defects, or --rounds is reached.
 
 --dry      only print what would be computed
@@ -34,6 +36,9 @@ def main():
             for side in sides:
                 dk = mu["constitutional_defects"][side]; host_is_A = dk in ("B_on_A", "Va_on_A"); n_host = N * (na if host_is_A else nb_) // (na + nb_)
                 km = max(v["k"] for v in mu["cells"].values() if v["side"] == side and (kmax is None or v["k"] <= kmax)); ks = next_defect_counts(km, n_host)
+                gone = [v["k"] for v in mu["cells"].values() if v["side"] == side and v.get("left_parent") and (kmax is None or v["k"] <= kmax)]
+                if gone:      # cells with that many defects already left the parent structure (run_defects.py check): more defects cannot be sampled inside this phase
+                    print(f"  {name} {side}: cells with >= {min(gone)} defects leave the parent structure; the range on this side is a lower bound set by the stability of the structure at 0 K", flush=True); ks = []
                 todo.append((name, side, dk, km, ks))
         return todo
 
@@ -56,7 +61,9 @@ def main():
         if not todo:
             print("converged: no side at the edge of its window" if not need else "stopped: the cells cannot hold more defects on " + str(need)); break
         for name, side, dk, km, ks in todo:
-            print(f"  {name} {side} ({dk}): largest so far {km}, computing {ks}", flush=True); a.dry or rd.multi(a.system, name, ks=tuple(ks), sides=(side,))
+            print(f"  {name} {side} ({dk}): largest so far {km}, computing {ks}", flush=True)
+            if not a.dry:
+                rd.multi(a.system, name, ks=tuple(ks), sides=(side,)); rd.multi(a.system, name, ks=tuple(ks), sides=(side,), check_only=True)
         if a.dry:
             break
     else:

@@ -724,7 +724,14 @@
     ],
     "dE0_eV": 6.951477050781364,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.00011760206250027922,
+    "disp_rms_A": 0.061786772826556036,
+    "left_parent": false,
+    "sites": [
+     74,
+     114
+    ]
    },
    "A_on_B_k2_c1": {
     "side": "A_rich",
@@ -776,7 +783,14 @@
     ],
     "dE0_eV": 6.963012695312614,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 1.0305605172940975e-05,
+    "disp_rms_A": 0.05953310955027742,
+    "left_parent": false,
+    "sites": [
+     24,
+     124
+    ]
    },
    "A_on_B_k2_c2": {
     "side": "A_rich",
@@ -828,7 +842,14 @@
     ],
     "dE0_eV": 6.963012695312614,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 1.0315132643419686e-05,
+    "disp_rms_A": 0.059533119584371304,
+    "left_parent": false,
+    "sites": [
+     119,
+     84
+    ]
    },
    "A_on_B_k4_c0": {
     "side": "A_rich",
@@ -880,7 +901,16 @@
     ],
     "dE0_eV": 13.988037109375114,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0004260631395511021,
+    "disp_rms_A": 0.09143890004427624,
+    "left_parent": false,
+    "sites": [
+     68,
+     13,
+     93,
+     53
+    ]
    },
    "A_on_B_k4_c1": {
     "side": "A_rich",
@@ -939,7 +969,16 @@
     ],
     "dE0_eV": 14.114196777343864,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0005134328296720821,
+    "disp_rms_A": 0.09390836780961748,
+    "left_parent": false,
+    "sites": [
+     59,
+     54,
+     114,
+     64
+    ]
    },
    "A_on_B_k8_c0": {
     "side": "A_rich",
@@ -991,7 +1030,20 @@
     ],
     "dE0_eV": 28.260498046875114,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.001799250451779425,
+    "disp_rms_A": 0.1974130759086237,
+    "left_parent": false,
+    "sites": [
+     84,
+     38,
+     83,
+     53,
+     54,
+     129,
+     103,
+     119
+    ]
    },
    "A_on_B_k8_c1": {
     "side": "A_rich",
@@ -1043,7 +1095,20 @@
     ],
     "dE0_eV": 28.806762695312614,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.001398132683412624,
+    "disp_rms_A": 0.13070168170666083,
+    "left_parent": false,
+    "sites": [
+     54,
+     79,
+     63,
+     103,
+     53,
+     89,
+     64,
+     34
+    ]
    },
    "A_on_B_k8_c2": {
     "side": "A_rich",
@@ -1095,7 +1160,20 @@
     ],
     "dE0_eV": 28.883544921875114,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0014959880334546815,
+    "disp_rms_A": 0.12631642873326215,
+    "left_parent": false,
+    "sites": [
+     34,
+     93,
+     3,
+     89,
+     9,
+     14,
+     69,
+     133
+    ]
    },
    "A_on_B_k12_c0": {
     "side": "A_rich",
@@ -1147,7 +1225,24 @@
     ],
     "dE0_eV": 44.430908203125114,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0015599819860885478,
+    "disp_rms_A": 0.1459434526074898,
+    "left_parent": false,
+    "sites": [
+     89,
+     28,
+     73,
+     128,
+     23,
+     9,
+     53,
+     99,
+     119,
+     49,
+     48,
+     113
+    ]
    },
    "A_on_B_k12_c1": {
     "side": "A_rich",
@@ -1199,7 +1294,24 @@
     ],
     "dE0_eV": 44.199401855468864,
     "n_imag": 27,
-    "imag_weight": 0.0008744855967078186
+    "imag_weight": 0.0008744855967078186,
+    "strain_max": 0.0034740254137270617,
+    "disp_rms_A": 0.15411415768099657,
+    "left_parent": false,
+    "sites": [
+     94,
+     83,
+     74,
+     13,
+     9,
+     28,
+     79,
+     24,
+     114,
+     64,
+     44,
+     109
+    ]
    },
    "A_on_B_k12_c2": {
     "side": "A_rich",
@@ -1251,7 +1363,24 @@
     ],
     "dE0_eV": 44.948303222656364,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0018520318274933183,
+    "disp_rms_A": 0.1423055848353616,
+    "left_parent": false,
+    "sites": [
+     119,
+     74,
+     88,
+     49,
+     84,
+     63,
+     134,
+     58,
+     34,
+     73,
+     113,
+     53
+    ]
    },
    "B_on_A_k2_c0": {
     "side": "B_rich",
@@ -1303,7 +1432,14 @@
     ],
     "dE0_eV": -1.3563842773436363,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.00022759983809329093,
+    "disp_rms_A": 0.0535870099886626,
+    "left_parent": false,
+    "sites": [
+     77,
+     2
+    ]
    },
    "B_on_A_k2_c1": {
     "side": "B_rich",
@@ -1355,7 +1491,14 @@
     ],
     "dE0_eV": -1.3706054687498863,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.00021877333245230677,
+    "disp_rms_A": 0.05685163130794926,
+    "left_parent": false,
+    "sites": [
+     46,
+     81
+    ]
    },
    "B_on_A_k2_c2": {
     "side": "B_rich",
@@ -1407,7 +1550,14 @@
     ],
     "dE0_eV": -1.3653564453123863,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.00023933015675810097,
+    "disp_rms_A": 0.055555868439351536,
+    "left_parent": false,
+    "sites": [
+     96,
+     72
+    ]
    },
    "B_on_A_k4_c0": {
     "side": "B_rich",
@@ -1459,7 +1609,16 @@
     ],
     "dE0_eV": -2.9095458984373863,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0005527282832536839,
+    "disp_rms_A": 0.0909530861643694,
+    "left_parent": false,
+    "sites": [
+     42,
+     37,
+     121,
+     1
+    ]
    },
    "B_on_A_k4_c1": {
     "side": "B_rich",
@@ -1511,7 +1670,16 @@
     ],
     "dE0_eV": -2.7568359374998863,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0010947468089717296,
+    "disp_rms_A": 0.08342122072171815,
+    "left_parent": false,
+    "sites": [
+     22,
+     41,
+     121,
+     97
+    ]
    },
    "B_on_A_k4_c2": {
     "side": "B_rich",
@@ -1563,7 +1731,16 @@
     ],
     "dE0_eV": -2.3286132812498863,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0012361244800978776,
+    "disp_rms_A": 0.07188782523931979,
+    "left_parent": false,
+    "sites": [
+     21,
+     16,
+     101,
+     102
+    ]
    },
    "B_on_A_k8_c0": {
     "side": "B_rich",
@@ -1615,7 +1792,20 @@
     ],
     "dE0_eV": -4.465881347656023,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0016749787190295422,
+    "disp_rms_A": 0.10965585721194886,
+    "left_parent": false,
+    "sites": [
+     101,
+     21,
+     47,
+     2,
+     102,
+     106,
+     22,
+     62
+    ]
    },
    "B_on_A_k8_c1": {
     "side": "B_rich",
@@ -1667,7 +1857,20 @@
     ],
     "dE0_eV": -5.651733398437386,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0015727856804592815,
+    "disp_rms_A": 0.12807015374002856,
+    "left_parent": false,
+    "sites": [
+     91,
+     101,
+     2,
+     27,
+     52,
+     22,
+     132,
+     42
+    ]
    },
    "B_on_A_k8_c2": {
     "side": "B_rich",
@@ -1719,7 +1922,20 @@
     ],
     "dE0_eV": -4.420349121093636,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.0020262413156886165,
+    "disp_rms_A": 0.10896203067431594,
+    "left_parent": false,
+    "sites": [
+     102,
+     107,
+     131,
+     116,
+     17,
+     91,
+     87,
+     121
+    ]
    },
    "B_on_A_k12_c0": {
     "side": "B_rich",
@@ -1771,7 +1987,24 @@
     ],
     "dE0_eV": -6.570678710937386,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.003315683857665919,
+    "disp_rms_A": 0.14398108144724506,
+    "left_parent": false,
+    "sites": [
+     132,
+     56,
+     27,
+     107,
+     71,
+     26,
+     81,
+     106,
+     82,
+     61,
+     102,
+     16
+    ]
    },
    "B_on_A_k12_c1": {
     "side": "B_rich",
@@ -1823,7 +2056,24 @@
     ],
     "dE0_eV": -6.597412109374886,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.002784991377426202,
+    "disp_rms_A": 0.13734610887796078,
+    "left_parent": false,
+    "sites": [
+     92,
+     7,
+     1,
+     41,
+     2,
+     47,
+     97,
+     62,
+     102,
+     31,
+     132,
+     12
+    ]
    },
    "B_on_A_k12_c2": {
     "side": "B_rich",
@@ -1875,7 +2125,24 @@
     ],
     "dE0_eV": -6.665710449218636,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.00277014618163885,
+    "disp_rms_A": 0.1255193993000334,
+    "left_parent": false,
+    "sites": [
+     42,
+     116,
+     26,
+     47,
+     16,
+     87,
+     91,
+     132,
+     102,
+     122,
+     51,
+     7
+    ]
    }
   },
   "constitutional_defects": {

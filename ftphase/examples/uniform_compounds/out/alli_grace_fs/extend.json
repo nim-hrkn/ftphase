@@ -1,11 +1,14 @@
 {
  "extend": {
   "Al2Li3": [
-   "A_rich",
+   "B_rich"
+  ],
+  "Al4Li9": [
    "B_rich"
   ],
   "B32": [
-   "A_rich"
+   "A_rich",
+   "B_rich"
   ]
  },
  "k_max": {

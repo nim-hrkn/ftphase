@@ -45,7 +45,7 @@ def _nial_lammps_kk(pair_style, potential, label):
     def make():
         from ftphase.aiida.runners import lammps_calculator
         cfg = _nial_eam(); kk = ["-k", "on", "g", "1", "-sf", "kk", "-pk", "kokkos", "newton", "on", "neigh", "half"]
-        cfg.update({"calc": lambda: lammps_calculator(pair_style, f"* * {potential} Al Ni", {"Al": 1, "Ni": 2}, kk), "label": label}); return cfg
+        cfg.update({"calc": lambda: lammps_calculator(pair_style, f"* * {potential} Al Ni", {"Al": 1, "Ni": 2}, kk), "label": label, "ce_T": (1000.0, 1300.0, 1600.0)}); return cfg
     return make
 
 
@@ -140,13 +140,19 @@ def single(system, name):
         out["done"] = True; out["seconds"] = time.time() - t0; res["sizes"][key] = out; json.dump(res, open(f, "w"), indent=1)
 
 
-def multi(system, name, ks=(2, 4, 8, 12), nconf=3, sides=("A_rich", "B_rich")):
+def multi(system, name, ks=(2, 4, 8, 12), nconf=3, sides=("A_rich", "B_rich"), check_only=False):
+    """... ``check_only``: replay an earlier call with the same ``ks`` and ``sides`` (same random choices) and only test whether each
+    substitutional cell stayed in the parent structure when relaxed (ftphase.defect_ce.structure_check; vacancy cells are not tested: the
+    site mapping is not one to one).  Cells that left it are another phase and are left out by assemble.py (Ni-rich B2 with GRACE-1L: cells
+    with >= 30 Ni anti-sites in 250 sites shear by 6-8 %: B2 is mechanically unstable there at 0 K)."""
     from ftphase.compounds import CompoundModel
+    from ftphase.validate import relax
+    c0 = [None]
     cfg, c, calc, base, eq, f, res = _setup(system, name); el = cfg["elements"]; nb = len(base); rep, psc = c["sizes"][-1]; sc = base.repeat(rep); N = len(sc)
     big = res["sizes"][str(N)]; T = np.array(big["T"]); ok = {k: v["eps_T_eV"] for k, v in big["defects"].items() if "eps_T_eV" in v}
     m = CompoundModel(name, res["x0"], tuple(c["site_counts"]), T, ok); g0 = float(np.interp(cfg["T_decide"], T, big["g_perfect_per_atom"])); sd = m.constitutional_defects(cfg["T_decide"], g0)
     mu = res.setdefault("multi", {"n_sites": N, "cells": {}}); mu["constitutional_defects"] = sd; mu["T_decide"] = cfg["T_decide"]; print(name, "constitutional defects", sd, flush=True)
-    Gp, E0p, ni, fr = qha(sc.copy(), calc, psc, cfg); rng = np.random.default_rng(20261119 + sum(ks))
+    Gp, E0p, ni, fr = (None,) * 4 if check_only else qha(sc.copy(), calc, psc, cfg); rng = np.random.default_rng(20261119 + sum(ks))
     for side in sides:
         dk = sd[side]; host, kind = {k: (h, kd) for k, h, kd in KEYS}[dk]; cls = eq[big["defects"][dk]["site"]]
         sites = [i for i in range(N) if eq[i % nb] == cls]
@@ -155,9 +161,18 @@ def multi(system, name, ks=(2, 4, 8, 12), nconf=3, sides=("A_rich", "B_rich")):
         for k in ks:
             for cc in range(nconf):
                 key = f"{dk}_k{k}_c{cc}"; pick = rng.choice(sites, k, replace=False)
-                if key in mu["cells"] and "dG_T_eV" in mu["cells"][key]:
+                if key in mu["cells"] and "dG_T_eV" in mu["cells"][key] and not check_only:
                     continue
                 at = _defect(sc, pick, kind, el[1 - host]); t0 = time.time(); x = at.get_chemical_symbols().count(el[1]) / len(at)
+                if check_only:        # replay of the random choices: only the structure check of a cell that was computed earlier
+                    r_ = mu["cells"].get(key, {})
+                    if "dG_T_eV" in r_ and "strain_max" not in r_ and kind == "sub":
+                        from ftphase.defect_ce import structure_check
+                        if c0[0] is None:
+                            c0[0] = relax(sc.copy(), calc, fmax=1e-3, cell=True).atoms.cell[:]
+                        r_.update(structure_check(at, relax(at.copy(), calc, fmax=1e-3, cell=True).atoms, c0[0])); r_["sites"] = [int(v) for v in pick]
+                        print(name, key, "x=%.4f shape strain %.3f %s" % (x, r_["strain_max"], "LEFT THE PARENT STRUCTURE" if r_["left_parent"] else ""), flush=True); json.dump(res, open(f, "w"), indent=1)
+                    continue
                 try:
                     Gd, E0d, nid, frd = qha(at, calc, psc, cfg); mu["cells"][key] = {"side": side, "defect": dk, "k": k, "x": x, "dG_T_eV": [float(v) for v in (Gd - Gp)], "dE0_eV": E0d - E0p, "n_imag": nid, "imag_weight": frd}
                 except Exception as e:
@@ -168,7 +183,10 @@ def multi(system, name, ks=(2, 4, 8, 12), nconf=3, sides=("A_rich", "B_rich")):
 
 if __name__ == "__main__":
     # extension: python run_defects.py <system> multi <compound> 20,30,40 B_rich     (more defects per cell on one side)
-    if sys.argv[2] == "multi" and len(sys.argv) > 4:
+    if sys.argv[2] == "check":        # python run_defects.py <system> check <compound> 2,4,8,12[/sides] 20,30,40[/sides] ...   (the ks of every earlier multi call, in order)
+        for spec in sys.argv[4:] or ["2,4,8,12"]:
+            ks_, _, sd_ = spec.partition("/"); multi(sys.argv[1], sys.argv[3], ks=tuple(int(v) for v in ks_.split(",")), sides=tuple(sd_.split(",")) if sd_ else ("A_rich", "B_rich"), check_only=True)
+    elif sys.argv[2] == "multi" and len(sys.argv) > 4:
         multi(sys.argv[1], sys.argv[3], ks=tuple(int(v) for v in sys.argv[4].split(",")), sides=tuple(sys.argv[5].split(",")) if len(sys.argv) > 5 else ("A_rich", "B_rich"))
     else:
         {"single": single, "multi": multi}[sys.argv[2]](sys.argv[1], sys.argv[3])

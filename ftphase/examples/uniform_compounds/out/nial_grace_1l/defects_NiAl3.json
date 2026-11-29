@@ -1598,7 +1598,14 @@
     ],
     "dE0_eV": -4.18463134765625,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.006164877850253446,
+    "disp_rms_A": 0.07258043445005147,
+    "left_parent": false,
+    "sites": [
+     69,
+     1
+    ]
    },
    "B_on_A_k2_c1": {
     "side": "B_rich",
@@ -1650,7 +1657,14 @@
     ],
     "dE0_eV": -4.10198974609375,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.006219459438335796,
+    "disp_rms_A": 0.06805557261861538,
+    "left_parent": false,
+    "sites": [
+     37,
+     70
+    ]
    },
    "B_on_A_k2_c2": {
     "side": "B_rich",
@@ -1702,7 +1716,14 @@
     ],
     "dE0_eV": -4.11175537109375,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.005959358464938006,
+    "disp_rms_A": 0.073248211930069,
+    "left_parent": false,
+    "sites": [
+     85,
+     67
+    ]
    },
    "B_on_A_k4_c0": {
     "side": "B_rich",
@@ -1754,7 +1775,16 @@
     ],
     "dE0_eV": -8.24017333984375,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.010952873549856385,
+    "disp_rms_A": 0.10452060206022387,
+    "left_parent": false,
+    "sites": [
+     36,
+     34,
+     114,
+     1
+    ]
    },
    "B_on_A_k4_c1": {
     "side": "B_rich",
@@ -1806,7 +1836,16 @@
     ],
     "dE0_eV": -8.04632568359375,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.01044664776853434,
+    "disp_rms_A": 0.09716832394691269,
+    "left_parent": false,
+    "sites": [
+     19,
+     36,
+     113,
+     86
+    ]
    },
    "B_on_A_k4_c2": {
     "side": "B_rich",
@@ -1858,7 +1897,16 @@
     ],
     "dE0_eV": -8.3494873046875,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.011093783026564111,
+    "disp_rms_A": 0.1059196859773199,
+    "left_parent": false,
+    "sites": [
+     18,
+     7,
+     87,
+     97
+    ]
    },
    "B_on_A_k8_c0": {
     "side": "B_rich",
@@ -1910,7 +1958,20 @@
     ],
     "dE0_eV": -16.13629150390625,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.031731006696193206,
+    "disp_rms_A": 0.20162165724628797,
+    "left_parent": true,
+    "sites": [
+     87,
+     18,
+     39,
+     2,
+     97,
+     98,
+     19,
+     54
+    ]
    },
    "B_on_A_k8_c1": {
     "side": "B_rich",
@@ -1962,7 +2023,20 @@
     ],
     "dE0_eV": -16.11578369140625,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.020681253294689415,
+    "disp_rms_A": 0.1469691743045776,
+    "left_parent": true,
+    "sites": [
+     83,
+     96,
+     1,
+     22,
+     49,
+     19,
+     2,
+     37
+    ]
    },
    "B_on_A_k8_c2": {
     "side": "B_rich",
@@ -2014,7 +2088,20 @@
     ],
     "dE0_eV": -15.71966552734375,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.02929524453180842,
+    "disp_rms_A": 0.19041712803513278,
+    "left_parent": true,
+    "sites": [
+     97,
+     99,
+     81,
+     112,
+     17,
+     117,
+     83,
+     103
+    ]
    },
    "B_on_A_k12_c0": {
     "side": "B_rich",
@@ -2066,7 +2153,24 @@
     ],
     "dE0_eV": -27.7542724609375,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.1226154511087306,
+    "disp_rms_A": 0.5534203664352153,
+    "left_parent": true,
+    "sites": [
+     119,
+     51,
+     22,
+     99,
+     66,
+     20,
+     70,
+     100,
+     71,
+     52,
+     98,
+     7
+    ]
    },
    "B_on_A_k12_c1": {
     "side": "B_rich",
@@ -2118,7 +2222,24 @@
     ],
     "dE0_eV": -26.5977783203125,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.12432739586293484,
+    "disp_rms_A": 0.5465808184863946,
+    "left_parent": true,
+    "sites": [
+     85,
+     4,
+     0,
+     35,
+     1,
+     39,
+     96,
+     54,
+     98,
+     22,
+     119,
+     7
+    ]
    },
    "B_on_A_k12_c2": {
     "side": "B_rich",
@@ -2170,7 +2291,24 @@
     ],
     "dE0_eV": -27.91510009765625,
     "n_imag": 0,
-    "imag_weight": 0.0
+    "imag_weight": 0.0,
+    "strain_max": 0.1259339986886498,
+    "disp_rms_A": 0.5538710940900651,
+    "left_parent": true,
+    "sites": [
+     36,
+     112,
+     20,
+     39,
+     7,
+     83,
+     84,
+     81,
+     97,
+     4,
+     49,
+     3
+    ]
    }
   },
   "constitutional_defects": {

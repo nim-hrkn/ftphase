@@ -52,7 +52,10 @@ def main(system, kmax=None, quiet=False, use_lattice=None):
         if sd:
             inf["constitutional_defects"] = sd; xs = []
             for side, dk in sd.items():
-                cells = [v for v in mu["cells"].values() if v["side"] == side and "dG_T_eV" in v and v.get("n_imag", 0) == 0 and (kmax is None or v["k"] <= kmax)]
+                cells = [v for v in mu["cells"].values() if v["side"] == side and "dG_T_eV" in v and v.get("n_imag", 0) == 0 and not v.get("left_parent", False) and (kmax is None or v["k"] <= kmax)]
+                gone_ = [v["k"] for v in mu["cells"].values() if v["side"] == side and v.get("left_parent")]
+                if gone_:
+                    inf[f"left_parent_{side}"] = f"{len(gone_)} cells with {min(gone_)}-{max(gone_)} defects left the parent structure on relaxation (excluded)"
                 inf[f"cells_{side}"] = f"{len(cells)}/{sum(1 for v in mu['cells'].values() if v['side'] == side)}"
                 if len(cells) >= 6 and dk in eps:
                     kk = np.array([v["k"] for v in cells]); dG = np.array([v["dG_T_eV"] for v in cells]); ww = np.array([interaction_polynomial(dG[:, i], kk, eps[dk][i], N) for i in range(len(T))]); w[dk] = ww[:, 0]; w3[dk] = ww[:, 1]
