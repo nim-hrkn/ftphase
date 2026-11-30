@@ -45,7 +45,7 @@ def main(_only_setup=False, _half=None):
         if (MODE != "noninteracting" or _only_setup) and os.path.exists(f9):
             r9 = json.load(open(f9))
             for a, b in (("A_on_B", "Al_on_Li"), ("B_on_A", "Li_on_Al")):
-                cells = [c for c in r9["cells"].values() if c["side"] == b and "dG_T_eV" in c and c.get("n_imag", 0) == 0]
+                cells = [c for c in r9["cells"].values() if c["side"] == b and "dG_T_eV" in c and c.get("n_imag", 0) == 0 and not c.get("left_parent", False)]   # cells that left the parent structure on relaxation are another phase (defect_interaction_cells.py check)
                 if len(cells) >= 6:
                     kk = np.array([c["k"] for c in cells]); dG = np.array([c["dG_T_eV"] for c in cells])
                     ww = np.array([interaction_polynomial(dG[:, i], kk, eps[a][i], N) for i in range(len(Tg))]); w[a] = ww[:, 0]; w3[a] = ww[:, 1]

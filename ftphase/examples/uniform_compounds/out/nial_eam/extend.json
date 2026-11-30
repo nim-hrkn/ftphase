@@ -1,0 +1,28 @@
+{
+ "extend": {
+  "B2": [
+   "B_rich"
+  ],
+  "L12": [
+   "B_rich"
+  ]
+ },
+ "k_max": {
+  "NiAl3": {
+   "A_rich": 12,
+   "B_rich": null
+  },
+  "Ni2Al3": {
+   "A_rich": 12,
+   "B_rich": 12
+  },
+  "B2": {
+   "A_rich": 12,
+   "B_rich": 40
+  },
+  "L12": {
+   "A_rich": 12,
+   "B_rich": 36
+  }
+ }
+}

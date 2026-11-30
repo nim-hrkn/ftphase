@@ -100,7 +100,7 @@ def report():
             d = json.load(open(os.path.join(OUT, f"7_defectF_{name}.json")))["sizes"]; N = max(int(q) for q in d); big = d[str(N)]; Tg = np.array(big["T"])
             eps = {a: np.array(big["defects"][b]["eps_T_eV"]) for a, b in MAPD.items()}; w = {}; w3 = {}; lo = hi = 0.03; r9 = json.load(open(os.path.join(OUT, f"9_interaction_{name}.json")))
             for a, b in (("A_on_B", "Al_on_Li"), ("B_on_A", "Li_on_Al")):
-                cells = [c for c in r9["cells"].values() if c["side"] == b and "dG_T_eV" in c and c.get("n_imag", 0) == 0]
+                cells = [c for c in r9["cells"].values() if c["side"] == b and "dG_T_eV" in c and c.get("n_imag", 0) == 0 and not c.get("left_parent", False)]   # cells that left the parent structure on relaxation are another phase (defect_interaction_cells.py check)
                 if len(cells) >= 6:
                     kk = np.array([c["k"] for c in cells]); dG = np.array([c["dG_T_eV"] for c in cells]); ww = np.array([interaction_polynomial(dG[:, i], kk, eps[a][i], N) for i in range(len(Tg))]); w[a] = ww[:, 0]; w3[a] = ww[:, 1]
                     ext = max(abs(c["x"] - SCN[name][1] / sum(SCN[name])) for c in cells)

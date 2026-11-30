@@ -66,7 +66,7 @@ def main():
             else:
                 r9 = json.load(open(os.path.join(OUT, f"9_interaction_{name}.json"))); N9 = r9["n_sites"]; T9 = np.array(r9["T"])
                 for cc in r9["cells"].values():
-                    if "dG_T_eV" in cc and cc.get("n_imag", 0) == 0 and abs(cc["x"] - m.x0) < w:
+                    if "dG_T_eV" in cc and cc.get("n_imag", 0) == 0 and not cc.get("left_parent", False) and abs(cc["x"] - m.x0) < w:
                         by.setdefault(round(cc["x"], 5), []).append(gperf + float(np.interp(T, T9, cc["dG_T_eV"])) / N9 - T * scf(cc["x"]))
             if gone:
                 gx_ = np.array([v[0] for v in gone]); gy_ = np.array([v[1] for v in gone]); ax.plot(gx_, f(gx_, gy_), "x", color="0.55", ms=6, label="cells that left the parent structure (not this phase)")

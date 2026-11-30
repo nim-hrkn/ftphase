@@ -179,8 +179,8 @@
      0.68
     ],
     "small_cells_minus_defect_model_meV_at_ends": [
-     -1.0,
-     0.4
+     -0.3,
+     0.5
     ]
    },
    "Al3Li": {
@@ -199,18 +199,18 @@
      0.772
     ],
     "small_cells_minus_defect_model_meV_at_ends": [
-     -4.3,
-     0.6
+     -4.5,
+     0.5
     ]
    },
    "B32": {
     "defect_model_range": [
-     0.42,
+     0.453,
      0.58
     ],
     "small_cells_minus_defect_model_meV_at_ends": [
-     -5.0,
-     -2.3
+     -4.0,
+     -3.1
     ]
    }
   },
@@ -221,7 +221,7 @@
      0.68
     ],
     "small_cells_minus_defect_model_meV_at_ends": [
-     -0.8,
+     0.2,
      0.5
     ]
    },
@@ -242,17 +242,17 @@
     ],
     "small_cells_minus_defect_model_meV_at_ends": [
      -2.8,
-     1.9
+     1.8
     ]
    },
    "B32": {
     "defect_model_range": [
-     0.42,
+     0.453,
      0.58
     ],
     "small_cells_minus_defect_model_meV_at_ends": [
-     -9.4,
-     -2.0
+     -3.8,
+     -2.7
     ]
    }
   }
