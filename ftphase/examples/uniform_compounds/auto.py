@@ -38,7 +38,9 @@ def main():
                 km = max(v["k"] for v in mu["cells"].values() if v["side"] == side and (kmax is None or v["k"] <= kmax)); ks = next_defect_counts(km, n_host)
                 gone = [v["k"] for v in mu["cells"].values() if v["side"] == side and v.get("left_parent") and (kmax is None or v["k"] <= kmax)]
                 if gone:      # cells with that many defects already left the parent structure (run_defects.py check): more defects cannot be sampled inside this phase
-                    print(f"  {name} {side}: cells with >= {min(gone)} defects leave the parent structure; the range on this side is a lower bound set by the stability of the structure at 0 K", flush=True); ks = []
+                    has_ti = os.path.exists(os.path.join(out, f"ti_{name}.json"))
+                    print(f"  {name} {side}: cells with >= {min(gone)} defects leave the parent structure at 0 K: " + ("continued with the TI free energies of ti_%s.json (if the range still ends at the last TI composition, add TI cells further out)" % name if has_ti else
+                          "the range on this side is a lower bound; to go further compute solid TI of large random-defect cells at temperature and write ti_%s.json (example: nial_eam/b2_nirich_ti.py)" % name), flush=True); ks = []
                 todo.append((name, side, dk, km, ks))
         return todo
 

@@ -31,7 +31,7 @@ CFG["alli_grace_fs"] = _alli("alli_grace_fs_liside_solid", "GRACE-FS-OAM")
 CFG["alli_ace"] = _alli("alli_ace_liside_solid", "ACE")
 
 
-def main(system, kmax=None, quiet=False, use_lattice=None):
+def main(system, kmax=None, quiet=False, use_lattice=None, no_ti=False):
     """Assemble; ``kmax``: use only multi-defect cells with at most that many defects (to replay the extension loop of auto.py).
     Returns {compound: [sides whose range touches the edge of the sampled window]} (also written to extend.json)."""
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
@@ -81,9 +81,40 @@ def main(system, kmax=None, quiet=False, use_lattice=None):
         dG = np.array([(t_.G - t_.G_perfect_compound).to_numpy() for t_ in tb]); lat[name] = (tb[0].x.to_numpy(), Tl, dG); info[name]["lattice_phase_T"] = [float(v) for v in Tl]; info[name]["lattice_phase_name"] = alias[name]; info[name]["lattice_x_range"] = [round(float(tb[0].x.min()), 3), round(float(tb[0].x.max()), 3)]
         info[name]["lattice_minus_perfect_at_x0_meV"] = [round(float(1000 * np.interp(models[name].x0, tb[0].x, r_)), 1) for r_ in dG]
 
+    # A side on which the cells leave the parent structure at 0 K (run_defects.py check) cannot be described by the 0 K relaxation +
+    # quasi-harmonic route.  If free energies from molecular dynamics exist for it (ti_<compound>.json: solid thermodynamic integration of
+    # large random-defect cells, configurational term included; e.g. nial_eam/b2_nirich_ti.py), the compound's curve is continued with them:
+    # model values up to the last composition where the cells keep their structure, TI points beyond; the TI points are shifted by the
+    # straight line that makes them agree with the model at the TI compositions inside the model's window (QHA vs TI offset).
+    ti = {}
+    for name in c["compounds"]:
+        f_ = os.path.join(out, f"ti_{name}.json")
+        if os.path.exists(f_) and not no_ti:
+            ti[name] = json.load(open(f_)); info[name]["ti_side"] = {k_: ti[name][k_] for k_ in ("side", "x", "source")}; info[name]["ti_T_range"] = [min(ti[name]["T"]), max(ti[name]["T"])]
+
+    def with_ti(name, p_, T):
+        from ftphase.equilibrium import PhaseCurve
+        d_ = ti[name]; Tt = np.array(d_["T"])
+        if not (Tt.min() - 1e-6 <= T <= Tt.max() + 1e-6):
+            return p_
+        m = models[name]; lo, hi = m.window; xt = np.array(d_["x"]); G = np.array(d_["G_eV_per_atom"]); gt = np.array([np.interp(T, Tt, G[:, j_]) for j_ in range(len(xt))])
+        g0 = float(np.interp(T, *[v_.to_numpy() for v_ in (keep_T[name]["T"], keep_T[name]["G"])])); inside = (xt >= lo) & (xt <= hi)
+        if inside.sum() >= 1:
+            dm = m.values(xt[inside], T, g0) - gt[inside]; ok_ = np.isfinite(dm)
+            corr = np.polyfit(xt[inside][ok_], dm[ok_], 1 if ok_.sum() >= 2 else 0) if ok_.any() else np.zeros(1)
+        else:
+            corr = np.zeros(1)
+        gt = gt + np.polyval(corr, xt); B_side = d_["side"] == "B_rich"; xj = (hi if B_side else lo)
+        xm = np.linspace(lo, hi, 61); xm = xm[(xm <= xj) if B_side else (xm >= xj)]; gm = m.values(xm, T, g0); keep_ = np.isfinite(gm); far = (xt > xj + 1e-9) if B_side else (xt < xj - 1e-9)
+        xs_ = np.concatenate([xm[keep_], xt[far]]); gs_ = np.concatenate([gm[keep_], gt[far]]); o_ = np.argsort(xs_)
+        ti_info.setdefault(name, {})[float(T)] = {"offset_at_join_meV": float(1000 * np.polyval(corr, xj)), "n_overlap": int(inside.sum())}
+        return PhaseCurve.from_points(name, xs_[o_], gs_[o_], fit="spline", limited=True, n_sample=601)
+
+    ti_info = {}
+
     def builder(T):
         if T not in cache:
-            ph = full(T)
+            ph = [with_ti(p_.name, p_, T) if p_.name in ti else p_ for p_ in full(T)]
             for name, (xl, Tl, dG) in lat.items():
                 if Tl.min() - 1 <= T <= Tl.max() + 1:
                     from ftphase.equilibrium import PhaseCurve
@@ -111,7 +142,15 @@ def main(system, kmax=None, quiet=False, use_lattice=None):
     top = {k: (float(w[(w.phase == k) & w.stable]["T"].max()) if w[w.phase == k].stable.any() else None) for k in c["compounds"]}
     L += ["", f"Highest temperature on the hull: {top}", "", "## Inputs per compound", ""] + [f"* {k}: {json.dumps(v)}" for k, v in info.items()]
     from ftphase.compounds import window_extensions
+    for name in ti:           # the window of a compound continued by TI ends at the last TI composition on that side
+        m_ = models[name]; xt_ = ti[name]["x"]; m_.half_width = (m_.x0 - min(m_.window[0], min(xt_)), max(m_.window[1], max(xt_)) - m_.x0) if hasattr(m_, "half_width") else m_.half_width
+        info[name]["ti_offset_at_join_meV"] = {int(T_): round(v_["offset_at_join_meV"], 2) for T_, v_ in sorted(ti_info.get(name, {}).items())[::5]}
+    w = widths_from_regions(reg, models) if ti else w
     need = window_extensions(w, models); L += ["", f"Sides at the edge of the sampled window (to be extended with more defects per cell): {need}"]
+    if ti:
+        L += ["", "## Sides continued with free energies from thermodynamic integration (ti_<compound>.json)", ""] + [
+            f"* {k_}: {v_['side']}, x = {min(v_['x']):.2f}-{max(v_['x']):.2f}, T = {min(v_['T']):.0f}-{max(v_['T']):.0f} K, arrangements per composition {v_.get('n_arrangements')}; shift applied to the TI points at the join "
+            f"(model - TI, meV/atom): {info[k_].get('ti_offset_at_join_meV')}; {v_['source']}" for k_, v_ in ti.items()]
     json.dump({"extend": need, "k_max": {k: {sd_: v.get(f"k_max_{sd_}") for sd_ in ("A_rich", "B_rich")} for k, v in info.items()}}, open(os.path.join(out, "extend.json"), "w"), indent=1)
     open(os.path.join(out, "REPORT.md"), "w").write("\n".join(L) + "\n")
     if not quiet:
@@ -120,4 +159,4 @@ def main(system, kmax=None, quiet=False, use_lattice=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], use_lattice=next((v.split("=")[1].split(",") for v in sys.argv[2:] if v.startswith("lattice=")), None))   # lattice=Al3Li,Al2Li3: see `lat` in main
+    main(sys.argv[1], no_ti="no_ti" in sys.argv[2:], use_lattice=next((v.split("=")[1].split(",") for v in sys.argv[2:] if v.startswith("lattice=")), None))   # lattice=Al3Li,Al2Li3: see `lat` in main

@@ -27,7 +27,7 @@ def cell(x, seed):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["submit", "status", "assemble"]); ap.add_argument("--dry", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["submit", "status", "assemble"]); ap.add_argument("--dry", action="store_true"); ap.add_argument("--configs", type=int, default=1, help="random arrangements per composition (c0, c1, ...)"); a = ap.parse_args()
     from aiida import load_profile, orm
     load_profile("ftphase"); os.makedirs(OUT, exist_ok=True); fj = os.path.join(OUT, "jobs.json"); rec = json.load(open(fj)) if os.path.exists(fj) else {"jobs": {}}
     if a.cmd == "assemble":
@@ -39,10 +39,20 @@ def main():
         sconf = lambda x: 0.0 if x <= 0.5 else -KB * 0.5 * ((2 * x - 1) * np.log(2 * x - 1) + (2 - 2 * x) * np.log(2 - 2 * x))
         Ts = np.arange(1200.0, 1600.1, 20.0); rows = []; tmpl = df[(df.phase == "B2") & (df.x > 0.6)].iloc[0].to_dict()
         for k, j in sorted(rec["jobs"].items()):
-            sw = orm.load_node(j["pk"]).outputs.sweep; T = sw.get_array("temperature"); F = sw.get_array("free_energy"); o = np.argsort(T); T, F = T[o], F[o]
+            nd = orm.load_node(j["pk"])
+            if not nd.is_finished_ok:
+                print("not finished (left out):", k, nd.process_state.value, nd.exit_status); continue
+            sw = nd.outputs.sweep; T = sw.get_array("temperature"); F = sw.get_array("free_energy"); o = np.argsort(T); T, F = T[o], F[o]
             for t in Ts[(Ts >= T.min() - 1e-6) & (Ts <= T.max() + 1e-6)]:
                 r = dict(tmpl); r.update({"x": j["x"], "T": float(t), "G": float(np.interp(t, T, F) - t * sconf(j["x"])), "n_atoms": j["n_atoms"], "method": "calphy ts solid, 2000-atom cell with random Ni anti-sites (b2_nirich_ti.py)", "source": f"aiida pk {j['pk']}"}); rows.append(r)
-        new = pd.DataFrame(rows); old = df[(df.phase == "B2") & (df.x > 0.55)]
+        new = pd.DataFrame(rows); spread = new.groupby(["x", "T"]).G.agg(["std", "count"]).reset_index(); spread.to_csv(os.path.join(OUT, "spread_between_arrangements.tsv"), sep="\t", index=False, float_format="%.5f")
+        print("arrangements per composition:", dict(new.groupby("x").source.nunique()), "| spread of G between arrangements (meV/atom, mean over T):", {round(x, 2): round(float(1000 * g["std"].mean()), 2) for x, g in spread[spread["count"] > 1].groupby("x")})
+        new = new.groupby(["x", "T"], as_index=False).agg({**{c_: "first" for c_ in new.columns if c_ not in ("x", "T", "G")}, "G": "mean"}); old = df[(df.phase == "B2") & (df.x > 0.55)]
+        # the same points in the form the uniform procedure reads (uniform_compounds/assemble.py: ti_<compound>.json), incl. the configurational term
+        xs_ = sorted(new.x.unique()); Tc = [float(t) for t in Ts if all(np.isclose(new[np.isclose(new.x, x)]["T"], t).any() for x in xs_)]
+        json.dump({"compound": "B2", "side": "B_rich", "x": [float(x) for x in xs_], "T": Tc, "G_eV_per_atom": [[float(new[np.isclose(new.x, x) & np.isclose(new["T"], t)].G.iloc[0]) for x in xs_] for t in Tc],
+                   "n_arrangements": {f"{x:.2f}": int(spread[np.isclose(spread.x, x)]["count"].max()) for x in xs_}, "source": "nial_eam/b2_nirich_ti.py: calphy ts solid, 2000-atom cells, random Ni anti-sites, + ideal sublattice entropy"},
+                  open(os.path.join(HERE, "..", "uniform_compounds", "out", "nial_grace_1l", "ti_B2.json"), "w"), indent=1)
         cmp_ = [{"T": t, "x_old": x, "G_old": float(np.interp(t, g["T"], g.G)), "G_new_interpolated": float(np.interp(x, *[v.to_numpy() for v in (new[np.isclose(new["T"], t)].sort_values("x").x, new[np.isclose(new["T"], t)].sort_values("x").G)]))}
                 for t in (1300.0, 1500.0) for x, g in old.groupby("x") if new[np.isclose(new["T"], t)].x.min() <= x <= new[np.isclose(new["T"], t)].x.max()]
         cmp_ = pd.DataFrame(cmp_); cmp_["old_minus_new_meV"] = 1000 * (cmp_.G_old - cmp_.G_new_interpolated); cmp_.to_csv(os.path.join(OUT, "old_vs_new_rows.tsv"), sep="\t", index=False, float_format="%.5f"); print(cmp_.round(4).to_string(index=False))
@@ -70,14 +80,14 @@ def main():
     from aiida.plugins import CalculationFactory
     wc, kids, prep = ms._workchain(ms.RUNS["nial_grace_1l"]); sp = wc.inputs.spec.get_dict(); extra = wc.inputs.calphy_extra.get_dict() if "calphy_extra" in wc.inputs else {}
     Calphy = CalculationFactory("ftphase.calphy")
-    for n, x in enumerate(XS):
-        key = f"b2_x{x:.2f}_c0"
+    for n, (x, c) in enumerate((x, c) for c in range(a.configs) for x in XS):
+        key = f"b2_x{x:.2f}_c{c}"; n = XS.index(x) + 1000 * c
         if key in rec["jobs"]:
             continue
         at, k = cell(x, 20261129 + n); T_SWEEP = [T_LO, T_HI[x]]; xt = at.get_chemical_symbols().count("Ni") / len(at)
         params = {"name": f"sol_{key}", "folder_prefix": f"sol_{key}", "mode": "ts", "elements": sp["elements"], "masses": sp["masses"], "pair_style": sp["pair_style"], "pair_coeff": sp["pair_coeff"],
                   "temperature": T_SWEEP, "pressure": 0.0, "reference_phase": "solid", "n_equilibration_steps": 10000, "n_switching_steps": [10000, 10000], "n_iterations": 1}
-        params.update(extra); code = CODES[n % len(CODES)]
+        params.update(extra); code = CODES[(XS.index(x) + c) % len(CODES)]
         print(key, "x=%.4f" % xt, k, "Ni anti-sites,", len(at), "atoms,", T_SWEEP, code, flush=True)
         if a.dry:
             continue
