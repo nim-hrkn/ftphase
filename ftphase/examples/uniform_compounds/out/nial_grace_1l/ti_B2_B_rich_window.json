@@ -1,0 +1,46 @@
+{
+ "x": [
+  0.56,
+  0.66,
+  0.74
+ ],
+ "start": [
+  310.0,
+  690.0,
+  1670.0
+ ],
+ "cap": [
+  1740.0,
+  1600.0,
+  1550.0
+ ],
+ "detail": {
+  "0.56": {
+   "T_instability": 2320.17,
+   "cap": 1740.0,
+   "T_structure": null,
+   "start": 310.0,
+   "max_strain_solid": 0.0162578166,
+   "T_hop": null,
+   "atoms": 432
+  },
+  "0.66": {
+   "T_instability": 2136.17,
+   "cap": 1600.0,
+   "T_structure": 587.5,
+   "start": 690.0,
+   "max_strain_solid": 0.11728302413793104,
+   "T_hop": null,
+   "atoms": 432
+  },
+  "0.74": {
+   "T_instability": 2067.17,
+   "cap": 1550.0,
+   "T_structure": 1568.83,
+   "start": 1670.0,
+   "max_strain_solid": 0.09801904,
+   "T_hop": null,
+   "atoms": 432
+  }
+ }
+}

@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-__all__ = ["training_plan", "structure_check", "ExpansionFit", "fit_expansion", "plateau", "sgc_scan", "harvest", "branch_free_energy", "DefectCEResult", "run", "lattice_free_energy", "canonical_snapshots"]
+__all__ = ["training_plan", "shape_strain", "structure_check", "ExpansionFit", "fit_expansion", "plateau", "sgc_scan", "harvest", "branch_free_energy", "DefectCEResult", "run", "lattice_free_energy", "canonical_snapshots"]
 
 DEFAULT_CUTOFFS = tuple([[c2] for c2 in (4.0, 5.0, 6.5, 7.5)] + [[c2, c3] for c2 in (5.0, 6.5, 7.5) for c3 in (4.0, 5.0) if c3 <= c2])
 
@@ -97,6 +97,13 @@ def training_plan(supercell, A, B, rpair=4.0, rshell=7.5, n_random=(3, 4, 6, 8, 
             if ka <= len(iA) and kb <= len(iB):
                 plan.append((f"mixed_{ka}_{kb}_c{c}", [int(v) for v in rng.choice(iA, ka, replace=False)], [int(v) for v in rng.choice(iB, kb, replace=False)]))
     return plan
+
+
+def shape_strain(cell, perfect_cell):
+    """Largest deviatoric (shape) strain of ``cell`` relative to ``perfect_cell`` (3x3 matrices of the same supercell); a volume change
+    alone gives zero.  Usable when the atoms cannot be mapped one to one (cells with vacancies)."""
+    F = np.linalg.solve(np.asarray(perfect_cell), np.asarray(cell)).T; U = 0.5 * (F.T @ F - np.eye(3))
+    return float(np.abs(np.linalg.eigvalsh(U - np.trace(U) / 3 * np.eye(3))).max())
 
 
 def structure_check(ideal, relaxed, perfect_cell, strain_max=0.02):

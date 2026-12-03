@@ -61,6 +61,9 @@ def test_structure_check_flags_a_change_of_shape_but_not_of_volume():
     r = dc.structure_check(sc, vol, sc.cell[:]); assert not r["left_parent"] and r["strain_max"] < 1e-8
     tet = sc.copy(); tet.set_cell(sc.cell[:] @ np.diag([1.05, 1.05, 0.90]), scale_atoms=True)      # tetragonal distortion, c/a = 0.86
     r = dc.structure_check(sc, tet, sc.cell[:]); assert r["left_parent"] and r["strain_max"] > 0.02
+    assert dc.shape_strain(vol.cell[:], sc.cell[:]) < 1e-8 and dc.shape_strain(tet.cell[:], sc.cell[:]) == pytest.approx(r["strain_max"])
+    vac = tet.copy(); del vac[0]                                # a cell with a vacancy: no one-to-one mapping, the cell matrix is enough
+    assert dc.shape_strain(vac.cell[:], sc.cell[:]) > 0.02
     moved = sc.copy(); moved.positions[0] += (0.1, 0.0, 0.0)
     r = dc.structure_check(sc, moved, sc.cell[:]); assert not r["left_parent"] and r["disp_rms_A"] == pytest.approx(0.1 / np.sqrt(len(sc)), rel=1e-6)
 

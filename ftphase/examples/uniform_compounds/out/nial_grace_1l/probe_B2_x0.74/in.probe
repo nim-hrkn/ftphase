@@ -1,0 +1,19 @@
+units metal
+boundary p p p
+atom_style atomic
+read_data cell.data
+mass 1 26.9815
+mass 2 58.6934
+pair_style grace/1l/kk/fp32
+pair_coeff * * /home/kino/kino/Claude/Projects/PhaseDiagram/potentials/grace/GRACE-1L-OMAT-medium-base-fp64-kokkos.npz Al Ni
+timestep 0.002
+velocity all create 300.0 16 dist gaussian
+compute m all msd com yes
+thermo 100
+thermo_style custom step temp pe vol cella cellb cellc cellalpha cellbeta cellgamma c_m[4]
+thermo_modify flush yes
+fix 1 all npt temp 300.0 300.0 0.2 tri 0.0 0.0 2.0
+run 2000
+unfix 1
+fix 1 all npt temp 300.0 2600.0 0.2 tri 0.0 0.0 2.0
+run 60000

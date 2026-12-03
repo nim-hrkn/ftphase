@@ -142,8 +142,8 @@ def single(system, name):
 
 def multi(system, name, ks=(2, 4, 8, 12), nconf=3, sides=("A_rich", "B_rich"), check_only=False):
     """... ``check_only``: replay an earlier call with the same ``ks`` and ``sides`` (same random choices) and only test whether each
-    substitutional cell stayed in the parent structure when relaxed (ftphase.defect_ce.structure_check; vacancy cells are not tested: the
-    site mapping is not one to one).  Cells that left it are another phase and are left out by assemble.py (Ni-rich B2 with GRACE-1L: cells
+    cell stayed in the parent structure when relaxed (ftphase.defect_ce.structure_check; for vacancy cells, whose atoms cannot be mapped
+    one to one, the shape strain of the cell alone: shape_strain).  Cells that left it are another phase and are left out by assemble.py (Ni-rich B2 with GRACE-1L: cells
     with >= 30 Ni anti-sites in 250 sites shear by 6-8 %: B2 is mechanically unstable there at 0 K)."""
     from ftphase.compounds import CompoundModel
     from ftphase.validate import relax
@@ -166,11 +166,16 @@ def multi(system, name, ks=(2, 4, 8, 12), nconf=3, sides=("A_rich", "B_rich"), c
                 at = _defect(sc, pick, kind, el[1 - host]); t0 = time.time(); x = at.get_chemical_symbols().count(el[1]) / len(at)
                 if check_only:        # replay of the random choices: only the structure check of a cell that was computed earlier
                     r_ = mu["cells"].get(key, {})
-                    if "dG_T_eV" in r_ and "strain_max" not in r_ and kind == "sub":
-                        from ftphase.defect_ce import structure_check
+                    if "dG_T_eV" in r_ and "strain_max" not in r_:
+                        from ftphase.defect_ce import structure_check, shape_strain
                         if c0[0] is None:
                             c0[0] = relax(sc.copy(), calc, fmax=1e-3, cell=True).atoms.cell[:]
-                        r_.update(structure_check(at, relax(at.copy(), calc, fmax=1e-3, cell=True).atoms, c0[0])); r_["sites"] = [int(v) for v in pick]
+                        rel_ = relax(at.copy(), calc, fmax=1e-3, cell=True).atoms
+                        if kind == "sub":
+                            r_.update(structure_check(at, rel_, c0[0]))
+                        else:             # vacancies: the atoms cannot be mapped one to one, the shape of the cell decides
+                            st_ = shape_strain(rel_.cell[:], c0[0]); r_.update({"strain_max": st_, "left_parent": bool(st_ > 0.02)})
+                        r_["sites"] = [int(v) for v in pick]
                         print(name, key, "x=%.4f shape strain %.3f %s" % (x, r_["strain_max"], "LEFT THE PARENT STRUCTURE" if r_["left_parent"] else ""), flush=True); json.dump(res, open(f, "w"), indent=1)
                     continue
                 try:

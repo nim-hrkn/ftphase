@@ -40,7 +40,7 @@ def main():
                 if gone:      # cells with that many defects already left the parent structure (run_defects.py check): more defects cannot be sampled inside this phase
                     has_ti = os.path.exists(os.path.join(out, f"ti_{name}.json"))
                     print(f"  {name} {side}: cells with >= {min(gone)} defects leave the parent structure at 0 K: " + ("continued with the TI free energies of ti_%s.json (if the range still ends at the last TI composition, add TI cells further out)" % name if has_ti else
-                          "the range on this side is a lower bound; to go further compute solid TI of large random-defect cells at temperature and write ti_%s.json (example: nial_eam/b2_nirich_ti.py)" % name), flush=True); ks = []
+                          "the range on this side is a lower bound; to go further compute solid TI of large random-defect cells at temperature and write ti_%s.json: `python ti_side.py %s %s %s plan | submit | assemble`" % (name, a.system, name, side)), flush=True); ks = []
                 todo.append((name, side, dk, km, ks))
         return todo
 
