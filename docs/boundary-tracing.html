@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>相境界を出発点からたどる方法（文献調査）</title>
+<style>body{font-family:system-ui,sans-serif;line-height:1.8;max-width:1100px;margin:2em auto;padding:0 1.2em;color:#172838}h1,h2,h3{line-height:1.4}table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em}th,td{border:1px solid #ccd5dd;padding:.5em .6em;text-align:left;vertical-align:top}th{background:#edf3f8}pre{background:#edf3f8;padding:1em;overflow:auto}code{font-family:monospace}.note{border-left:4px solid #3777a2;padding:.6em 1em;background:#f3f7fa}.warn{border-left:4px solid #c0392b;padding:.6em 1em;background:#fbf1ef}</style></head><body>
+<h1>相境界を出発点からたどる方法（文献調査）</h1>
+<p>2026-12-03 の文献検索のまとめ。問い：相図を描くとき、全体を格子状に走査して各点で最安定を探すのではなく、平衡の点を 1 つ見つけ、そこから相境界のつながりをたどる方法はあるか。答え：ある。分野ごとに確立した手法がある。以下は検索結果の要約であり、原論文の本文を確認できていない項目は「未確認」に分けて記した。この項目の調査はここで終了とした（実装はしていない）。</p>
+
+<h2>1. 手法</h2>
+<table><thead><tr><th>手法</th><th>何をたどるか</th><th>出発点に必要なもの</th><th>文献</th></tr></thead><tbody>
+<tr><td>CALPHAD の mapping（ZPF 線の追跡）</td><td>ある相の量がちょうどゼロになる線（zero-phase-fraction 線 = 相境界）を、交点（不変反応）から枝分かれしながらたどる</td><td>出発点となる平衡 1 点</td><td>Sundman らの OpenCalphad（step / map / plot パッケージ）[Sundman2015]。pycalphad の mapping は「Sundman らが発表したアルゴリズムの流儀」で実装 [pycalphad517]。ZPF 線の応用 [ZPF2016]</td></tr>
+<tr><td>Gibbs–Duhem 積分</td><td>共存線。Clapeyron の式を 1 階の常微分方程式として積分し、右辺を各相の独立なシミュレーションで評価する</td><td>共存点 1 つ</td><td>[Kofke1993]、解説 [Vega2009]</td></tr>
+<tr><td>動的 Clausius–Clapeyron 積分（d-CCI）</td><td>共存線全体を、1 回の非平衡シミュレーション（2 相を別々のセルで同時に走らせる）で</td><td>共存点 1 つ</td><td>[deKoning2001]、LAMMPS での実装とスクリプト [Cajahuaringa2021]</td></tr>
+<tr><td>格子模型モンテカルロでの相境界の追跡</td><td>組成–温度の二相境界を、自由エネルギーの面全体を計算せずに直接求める</td><td>クラスター展開と、低温の基底状態など</td><td>[vandeWalle2002]</td></tr>
+<tr><td>能動学習による境界の標本化</td><td>境界の近くだけに計算点を足していく（追跡ではなく、点の置き方の工夫）</td><td>少数の初期点</td><td>[Dai2018]（格子走査の約 20 % の点で同程度の精度と報告）、[GP2024]</td></tr>
+</tbody></table>
+
+<h2>2. 共通する利点と弱点</h2>
+<ul>
+<li><strong>利点</strong>：計算は境界の上だけで済み、格子走査より点の数が大幅に少ない。境界の位置が格子の刻みに縛られない。</li>
+<li><strong>弱点 1：出発点が要る</strong>。「効率のよい境界追跡の方法はあるが、出発点の平衡が必要で、それを見つけるのが難しいことが多い」[NSF10542586]。</li>
+<li><strong>弱点 2：見落とし</strong>。たどっている線につながっていない領域（孤立した相の領域、途中で現れる別の相）は見つからない。Gibbs–Duhem 積分は自己修正しない（誤差が蓄積する）[Vega2009]。</li>
+<li>実用では、粗い全体走査で出発点と相の候補を見つけ、境界は追跡で精密にする、という組み合わせが多い。</li>
+</ul>
+
+<h2>3. このプロジェクトとの関係</h2>
+<ul>
+<li><code>ftphase</code> の工程 06・07 は、温度ごとに全相の下側凸包を取る格子走査の側である。見落としは無いが、境界の精度は温度の刻み（10–20 K）と組成の刻みで決まる。</li>
+<li>手元にあるもの：calphy 2.3.0 の mode <code>dcci</code>（d-CCI；上流の例題のみ実行済み）、pycalphad 0.11 の mapping（<code>BinaryStrategy</code>；不変反応を見落とす例があり、<code>orchid_calphad/tdb_invariants.py</code> では格子走査を併用した）、<code>ftphase.ce</code> の半大正準 / VCSGC モンテカルロ。</li>
+<li>向く場面：固相–液相の線を温度・圧力に沿って精密に引く用途（d-CCI）。向かない場面：Ni–Al（GRACE-1L）の B2 の Ni 側の端のように、境界が 1–2 meV/atom の差で決まる所。追跡しても同じ不確かさが残る。</li>
+<li>入れるなら「凸包で見つけた境界を出発点にして、追跡で精密化する」段になる。未実装。</li>
+</ul>
+
+<h2>4. 未確認の点</h2>
+<ul>
+<li>OpenCalphad / Thermo-Calc の mapping の具体的な手順（交点の選び方、線のたどり方）を書いた原論文の本文。pycalphad の実装の議論から「Sundman らの方法にもとづく」ことだけ確認した。</li>
+<li>d-CCI を、合金の組成を変数にして使った例は、検索では見つからなかった。</li>
+<li>[vandeWalle2002] の方法が ATAT の <code>phb</code> コマンドに当たるかどうかは、検索結果からは確認できていない。</li>
+<li>書誌の巻・ページは、検索結果に出たものだけを記した（下の一覧で欠けている項目は未確認）。</li>
+</ul>
+
+<h2>5. 文献</h2>
+<ul>
+<li>[Sundman2015] B. Sundman ほか, "OpenCalphad - a free thermodynamic software", Integrating Materials and Manufacturing Innovation (2015). <a href="https://link.springer.com/article/10.1186/s40192-014-0029-1">doi:10.1186/s40192-014-0029-1</a></li>
+<li>[pycalphad517] pycalphad pull request #517（mapping の実装）. <a href="https://www.github.com/pycalphad/pycalphad/pull/517">github.com/pycalphad/pycalphad/pull/517</a></li>
+<li>[ZPF2016] "Calculation of property diagram as a zero-phase fraction line of auxiliary phase" (2016). <a href="https://publications.polymtl.ca/35751/">publications.polymtl.ca/35751</a></li>
+<li>[NSF10542586] 無作為標本 + 平衡計算 + 境界の分類による相図の作成（境界追跡には出発点が要る、という記述の出典）. <a href="https://par.nsf.gov/servlets/purl/10542586">par.nsf.gov/servlets/purl/10542586</a></li>
+<li>[Kofke1993] D. A. Kofke, "Gibbs-Duhem integration: a new method for direct evaluation of phase coexistence by molecular simulation" (1993). <a href="https://researchconnect.buffalo.edu/en/publications/gibbs-duhem-integration-a-new-method-for-direct-evaluation-of-pha/">書誌</a>、<a href="https://www.eng.buffalo.edu/~kofke/ce530/Lectures/Lecture20/tsld035.htm">講義資料</a></li>
+<li>[Vega2009] "Determination of phase diagrams via computer simulation: Methodology and applications to water, electrolytes and proteins". <a href="https://arxiv.org/pdf/0901.1823">arXiv:0901.1823</a></li>
+<li>[deKoning2001] M. de Koning, A. Antonelli, S. Yip, "Single-simulation determination of phase boundaries: A dynamic Clausius-Clapeyron integration method", J. Chem. Phys. (2001). <a href="https://data.zhenzhi.com/details/1/865250916">書誌</a></li>
+<li>[Cajahuaringa2021] S. Cajahuaringa, A. Antonelli, "Nonequilibrium free-energy calculation of phase-boundaries using LAMMPS". <a href="https://arxiv.org/abs/2103.10449">arXiv:2103.10449</a></li>
+<li>[vandeWalle2002] A. van de Walle, M. Asta, "Self-driven lattice-model Monte Carlo simulations of alloy thermodynamic properties and phase diagrams", Modelling Simul. Mater. Sci. Eng. (2002). <a href="https://arxiv.org/abs/cond-mat/0201473">arXiv:cond-mat/0201473</a></li>
+<li>[Dai2018] "Efficient Phase Diagram Sampling by Active Learning". <a href="https://arxiv.org/pdf/1803.03296">arXiv:1803.03296</a></li>
+<li>[GP2024] "Active Learning for Discovering Complex Phase Diagrams with Gaussian Processes". <a href="https://arxiv.org/html/2409.07042v1">arXiv:2409.07042</a></li>
+</ul>
+</body></html>

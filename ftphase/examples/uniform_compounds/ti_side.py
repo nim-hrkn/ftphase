@@ -107,13 +107,14 @@ def probe_run(s, system, name, x, lm, out, n_min=400, steps=60000, dt=0.002, see
     import pandas as pd
     from ase.io import write
     at, k, nh = big_cell(s, system, name, x, seed, n_min=n_min); el = list(lm["masses"]); d = os.path.join(out, f"probe_{name}_x{x:.2f}"); os.makedirs(d, exist_ok=True)
-    if os.path.exists(os.path.join(d, "ramp.tsv")):          # a finished ramp is reused (delete the folder to run it again)
+    if os.path.exists(os.path.join(d, "ramp.tsv")) and (os.path.exists(os.path.join(d, "dump.probe")) or not s["vacancy"]):          # a finished ramp is reused (delete the folder to run it again)
         import pandas as pd
         return pd.read_csv(os.path.join(d, "ramp.tsv"), sep="\t"), len(at)
     write(os.path.join(d, "cell.data"), at, format="lammps-data", specorder=el, masses=False, atom_style="atomic", force_skew=True); T0, T1 = lm["T_probe"]
     inp = ["units metal", "boundary p p p", "atom_style atomic", "read_data cell.data"] + [f"mass {i + 1} {lm['masses'][e]}" for i, e in enumerate(el)] + [
         f"pair_style {lm['pair_style']}", f"pair_coeff {lm['pair_coeff']}", f"timestep {dt}", f"velocity all create {T0} {seed + 5} dist gaussian", "compute m all msd com yes",
         "thermo 100", "thermo_style custom step temp pe vol cella cellb cellc cellalpha cellbeta cellgamma c_m[4]", "thermo_modify flush yes",
+        "dump d all custom 1000 dump.probe id xsu ysu zsu", "dump_modify d sort id",          # unwrapped scaled coordinates: which atoms have left their site (vacancy jumps)
         f"fix 1 all npt temp {T0} {T0} {100 * dt} tri 0.0 0.0 {1000 * dt}", "run 2000", "unfix 1", f"fix 1 all npt temp {T0} {T1} {100 * dt} tri 0.0 0.0 {1000 * dt}", f"run {steps}"]
     open(os.path.join(d, "in.probe"), "w").write("\n".join(inp) + "\n")
     subprocess.run([lm["exe"], *lm["args"], "-in", "in.probe", "-log", "log.probe"], cwd=d, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, check=False)
@@ -160,16 +161,37 @@ def probe_limits(df, strain_max=0.03, msd_melt=2.0, window=50, margin_lo=100.0, 
             "start": float(np.ceil(T[0] / 10) * 10) if T_struct is None else float(np.ceil((T_struct + margin_lo) / 10) * 10), "max_strain_solid": float(st.max()) if len(st) else None}
 
 
-def probe_hops(df, n_defects, n_atoms, d_hop, fraction=0.5, window=30):
-    """Cells with vacancies: set temperature at which atoms start to jump into the vacant sites during the ramp.  The vibrational part of
-    the mean-squared displacement grows linearly with T (fitted on the first third of the ramp); a jump of one atom adds d_hop^2 / N.
-    T_hop = where the excess passes ``fraction`` jumps per vacancy for good.  The Frenkel-Ladd step of a solid TI ties every atom to its
-    initial site, so the sweep has to START well below T_hop (a multi-vacancy B2 cell started at 1300 K lost atoms, at 1000 K it ran);
-    the sweep itself may pass it."""
-    T = df.T_set.to_numpy(); m = df.msd.rolling(window, center=True, min_periods=1).mean().to_numpy(); n3 = max(len(T) // 3, 5); cf = np.polyfit(T[:n3], m[:n3], 1)
-    ex = m - np.polyval(cf, T); lim = fraction * n_defects * d_hop ** 2 / n_atoms; over = ex > lim
-    i = next((j for j in range(len(T)) if over[j:].all()), None)
-    return None if i is None else float(T[i])
+def probe_hops(d, T0, T1, steps, n_defects, d_nn, fraction=0.05):
+    """Cells with vacancies: set temperature of the ramp at which atoms start to jump into the vacant sites.  From the dump of unwrapped
+    scaled coordinates: an atom has jumped when it is more than 0.6 nearest-neighbour distances from where it started (drift of the centre
+    of mass removed, cell taken as the average shape: scaled coordinates).  T_hop = first temperature from which at least
+    max(2, ``fraction`` x number of vacancies) atoms have jumped.  The Frenkel-Ladd step of a solid TI ties every atom to its initial site,
+    so the sweep has to START well below T_hop (a multi-vacancy B2 cell started at 1300 K lost atoms, at 1000 K it ran); the sweep itself
+    may pass it.  Returns (T_hop or None, table of (T, atoms that jumped))."""
+    frames, cur, cell = [], None, None
+    with open(os.path.join(d, "dump.probe")) as f:
+        lines = f.read().split("\n")
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("ITEM: TIMESTEP"):
+            step = int(lines[i + 1]); n = int(lines[i + 3]); box = lines[i + 4]; nb = 3
+            h = np.array([[float(v) for v in lines[i + 5 + j].split()] for j in range(nb)])
+            if "xy" in box:      # triclinic: xlo_bound xhi_bound xy / ylo_bound yhi_bound xz / zlo zhi yz
+                xy, xz, yz = h[0, 2], h[1, 2], h[2, 2]; xlo = h[0, 0] - min(0, xy, xz, xy + xz); xhi = h[0, 1] - max(0, xy, xz, xy + xz); ylo = h[1, 0] - min(0, yz); yhi = h[1, 1] - max(0, yz)
+                H = np.array([[xhi - xlo, 0, 0], [xy, yhi - ylo, 0], [xz, yz, h[2, 1] - h[2, 0]]])
+            else:
+                H = np.diag(h[:, 1] - h[:, 0])
+            xs = np.array([[float(v) for v in lines[i + 9 + j].split()[1:4]] for j in range(n)]); frames.append((step, xs, H)); i += 9 + n
+        else:
+            i += 1
+    frames = [fr for fr in frames if fr[0] >= 2000]
+    if len(frames) < 3:
+        return None, []
+    x0 = frames[0][1]; need = max(2, int(np.ceil(fraction * n_defects))); tab = []
+    for step, xs, H in frames:
+        dsc = xs - x0; dsc -= dsc.mean(axis=0); dr = np.linalg.norm(dsc @ H, axis=1); tab.append((T0 + (T1 - T0) * (step - 2000) / steps, int((dr > 0.6 * d_nn).sum())))
+    arr = np.array(tab); over = arr[:, 1] >= need; j = next((k for k in range(len(arr)) if over[k:].all()), None)
+    return (None if j is None else float(arr[j, 0])), tab
 
 
 def main():
@@ -186,7 +208,9 @@ def main():
         for x in px:
             df, n_at = probe_run(s, a.system, a.compound, x, t["lammps"], out); lim = probe_limits(df); lim["T_hop"] = None
             if s["vacancy"]:
-                at_, k_, _ = big_cell(s, a.system, a.compound, x, 11, n_min=400); d_ = at_.get_all_distances(mic=True); lim["T_hop"] = probe_hops(df, k_, n_at, float(np.sort(d_[0])[1]))
+                at_, k_, _ = big_cell(s, a.system, a.compound, x, 11, n_min=400); d_ = at_.get_all_distances(mic=True); lm_ = t["lammps"]
+                lim["T_hop"], tab_ = probe_hops(os.path.join(out, f"probe_{a.compound}_x{x:.2f}"), lm_["T_probe"][0], lm_["T_probe"][1], 60000, k_, float(np.sort(d_[0])[1]))
+                lim["jumped_atoms_by_T"] = [(round(T_), n_) for T_, n_ in tab_[::6]]; lim["n_vacancies"] = k_
                 if lim["T_hop"] is not None:
                     lim["start_max"] = float(np.floor(0.8 * lim["T_hop"] / 10) * 10); lim["conflict"] = bool(lim["start"] > lim["start_max"]); lim["start"] = min(lim["start"], lim["start_max"]) if not lim["conflict"] else lim["start"]
             res["x"].append(x); res["start"].append(lim["start"]); res["cap"].append(lim["cap"]); res["detail"][f"{x:.2f}"] = {**lim, "atoms": n_at}
