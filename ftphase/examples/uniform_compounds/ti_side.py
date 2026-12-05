@@ -197,9 +197,9 @@ def probe_hops(d, T0, T1, steps, n_defects, d_nn, fraction=0.05):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("system"); ap.add_argument("compound"); ap.add_argument("side", choices=["A_rich", "B_rich"]); ap.add_argument("cmd", choices=["plan", "probe", "submit", "status", "assemble"])
     ap.add_argument("--configs", type=int, default=3); ap.add_argument("--step", type=float, default=0.02); ap.add_argument("--span", type=float, default=0.16)
-    ap.add_argument("--force", action="store_true", help="plan / probe a side although no cell of it left the parent structure (tests)"); ap.add_argument("--record", default=None, help="assemble/status: another jobs.json (entries with pk, x; e.g. nial_eam/out_b2_nirich/jobs.json)")
+    ap.add_argument("--xs", default=None, help="compositions to use instead of the automatic grid, e.g. 0.44,0.46"); ap.add_argument("--force", action="store_true", help="plan / probe a side although no cell of it left the parent structure (tests)"); ap.add_argument("--record", default=None, help="assemble/status: another jobs.json (entries with pk, x; e.g. nial_eam/out_b2_nirich/jobs.json)")
     a = ap.parse_args(); out = os.path.join(HERE, "out", a.system); fj = a.record or os.path.join(out, f"ti_{a.compound}_{a.side}_jobs.json"); t = TI.get(a.system)
-    s = setup(a.system, a.compound, a.side, force=a.force); xs = compositions(s, a.step, a.span)
+    s = setup(a.system, a.compound, a.side, force=a.force); xs = compositions(s, a.step, a.span) if a.xs is None else sorted(float(v) for v in a.xs.split(","))
     fp = os.path.join(out, f"ti_{a.compound}_{a.side}_window.json")
     if a.cmd == "probe":
         if t is None or "lammps" not in t:
@@ -219,8 +219,6 @@ def main():
             json.dump(res, open(fp, "w"), indent=1)
         return
     win = json.load(open(fp)) if os.path.exists(fp) else None            # measured window (probe) takes precedence over a hand-made T_cap
-    if win and any(v.get("conflict") for v in win["detail"].values()) and a.cmd == "submit":
-        raise SystemExit("probe: the cell keeps its structure only above the temperature at which the vacancies start to jump: no window for a solid TI of this side")
     if win and t is not None and all(v is not None for v in win["cap"]):
         t = {**t, "T_cap": {**t.get("T_cap", {}), (a.compound, a.side): list(zip(win["x"], win["cap"]))}, "T_start": list(zip(win["x"], [min(v["start"], v.get("start_max", 1e9)) for v in win["detail"].values()]))}
     cap = None if t is None else t["T_cap"].get((a.compound, a.side))
@@ -230,6 +228,11 @@ def main():
     MIN_SPAN = 100.0                                  # compositions whose window is narrower are left out: the phase does not exist there as this structure
     if T_hi and T_lo:
         dropped = [x for x in xs if T_hi(x) - T_lo(x) < MIN_SPAN]; xs = [x for x in xs if x not in dropped]
+        if win and s["vacancy"]:        # vacancies: the start needed by the structure must not exceed the start allowed by the jumps (per composition)
+            px_ = win["x"]; need_ = [v["start"] if v.get("conflict") else (v["T_structure"] + 100.0 if v.get("T_structure") else 0.0) for v in win["detail"].values()]; allow_ = [v.get("start_max", 1e9) for v in win["detail"].values()]
+            clash = [x for x in xs if np.interp(x, px_, need_) > np.interp(x, px_, allow_)]; xs = [x for x in xs if x not in clash]
+            if clash:
+                print(f"no temperature window at {clash}: the cell keeps its structure only above the temperature at which the vacancies start to jump")
         if dropped:
             print(f"no temperature window (the cell keeps the structure only from {[round(T_lo(x)) for x in dropped]} K, cap {[round(T_hi(x)) for x in dropped]} K): compositions {dropped} left out")
     if a.cmd == "plan" or (a.cmd == "submit" and (t is None or cap is None)):

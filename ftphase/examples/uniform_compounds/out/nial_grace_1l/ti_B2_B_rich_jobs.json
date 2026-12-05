@@ -1,0 +1,112 @@
+{
+ "jobs": {
+  "B2_B_rich_x0.56_c0": {
+   "pk": 19361,
+   "x": 0.56,
+   "k": 120,
+   "n_atoms": 2000,
+   "T_sweep": [
+    310.0,
+    1740.0
+   ],
+   "code": "calphy@mygarden5",
+   "seed": 20261202
+  },
+  "B2_B_rich_x0.58_c0": {
+   "pk": 19364,
+   "x": 0.58,
+   "k": 160,
+   "n_atoms": 2000,
+   "T_sweep": [
+    390.0,
+    1712.0000000000002
+   ],
+   "code": "calphy@mygarden6",
+   "seed": 20261203
+  },
+  "B2_B_rich_x0.60_c0": {
+   "pk": 19367,
+   "x": 0.6,
+   "k": 200,
+   "n_atoms": 2000,
+   "T_sweep": [
+    470.0,
+    1684.0
+   ],
+   "code": "calphy@mygarden5",
+   "seed": 20261204
+  },
+  "B2_B_rich_x0.62_c0": {
+   "pk": 19370,
+   "x": 0.62,
+   "k": 240,
+   "n_atoms": 2000,
+   "T_sweep": [
+    540.0,
+    1656.0
+   ],
+   "code": "calphy@mygarden6",
+   "seed": 20261205
+  },
+  "B2_B_rich_x0.64_c0": {
+   "pk": 19373,
+   "x": 0.64,
+   "k": 280,
+   "n_atoms": 2000,
+   "T_sweep": [
+    620.0,
+    1628.0
+   ],
+   "code": "calphy@mygarden5",
+   "seed": 20261206
+  },
+  "B2_B_rich_x0.66_c0": {
+   "pk": 19376,
+   "x": 0.66,
+   "k": 320,
+   "n_atoms": 2000,
+   "T_sweep": [
+    690.0,
+    1600.0
+   ],
+   "code": "calphy@mygarden6",
+   "seed": 20261207
+  },
+  "B2_B_rich_x0.68_c0": {
+   "pk": 19379,
+   "x": 0.68,
+   "k": 360,
+   "n_atoms": 2000,
+   "T_sweep": [
+    940.0,
+    1587.5
+   ],
+   "code": "calphy@mygarden5",
+   "seed": 20261208
+  },
+  "B2_B_rich_x0.70_c0": {
+   "pk": 19382,
+   "x": 0.7,
+   "k": 400,
+   "n_atoms": 2000,
+   "T_sweep": [
+    1180.0,
+    1575.0
+   ],
+   "code": "calphy@mygarden6",
+   "seed": 20261209
+  },
+  "B2_B_rich_x0.72_c0": {
+   "pk": 19385,
+   "x": 0.72,
+   "k": 440,
+   "n_atoms": 2000,
+   "T_sweep": [
+    1430.0,
+    1562.5
+   ],
+   "code": "calphy@mygarden5",
+   "seed": 20261210
+  }
+ }
+}
