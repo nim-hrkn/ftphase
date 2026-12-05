@@ -158,6 +158,22 @@
 <tr><td>1000</td><td>0.031</td><td>0.033</td><td>0.126</td><td>0.078</td><td>0.959</td><td>0.901</td><td>0.914</td><td>0.955</td></tr>
 </tbody></table></div>
 <p>読み：CE+MC の固溶限は温度にほとんど依らない（Ag 側 0.023 → 0.031）のに対し直接 MC は 0.027 → 0.126。CE は静的な格子エネルギーだけで振動（過剰振動エントロピー・熱膨張）を含まないことが主因（Ag–Cu は振動が固溶限を広げる系として知られる）、残りは CE の 9 meV/atom の誤差（800 K の k_B T ln 2 ≈ 0.05 eV は固溶限 2 倍分）。希薄な固溶限は直接 MC か理想混合 + RK + 振動の方が良く、CE+MC は規則–不規則・短距離秩序・欠陥相互作用が本質の系に使う。</p>
+<h3>3.10 化合物を事前知識なしで扱う手順（2026-11-17〜12-05）</h3>
+<p>目的：相が線状化合物か幅のある相かを入力で決めず、どの化合物にも同じ手順を当てて、結果から読む。実装は <code>ftphase.compounds</code>・<code>ftphase.defect_ce</code>（パッケージ）と <code>examples/uniform_compounds/</code>（駆動スクリプト）。以下はすべて実行した結果で、図の番号は状況ページ（artifact）のもの。</p>
+<table><thead><tr><th>段</th><th>内容</th><th>実装</th><th>この段が必要だと分かった例</th></tr></thead><tbody>
+<tr><td>1</td><td>点欠陥 4 種（反サイト 2、空孔 2）× 対称性で区別されるサイト × セル 3 通りの準調和の自由エネルギー ε_d(T)。組成のずれを担う欠陥（反サイトか空孔か）を自由エネルギーから読む</td><td><code>run_defects.py &lt;system&gt; single</code>、<code>CompoundModel.constitutional_defects</code></td><td>NiAl の Al 過剰側：GRACE-1L は Ni の空孔、EAM は Al の反サイト（ポテンシャルの違いを拾う）</td></tr>
+<tr><td>2</td><td>欠陥を 2–40 個入れたセル（乱雑、各 3 配置）から濃度依存（2 次 + 3 次）。Wagner–Schottky の G(x,T) を凸包に入れ、幅と種類を読む</td><td><code>run_defects.py … multi</code>、<code>assemble.py</code>、<code>interaction_polynomial</code>、<code>widths_from_regions</code>、<code>classify</code></td><td>ACE Al–Li：Al₃Li は線状、B32・Al₂Li₃・Al₄Li₉ は Li 側に幅</td></tr>
+<tr><td>3</td><td>幅が計算した組成範囲の端までの 75 % を超えたら、その側の欠陥の数を増やして再計算</td><td><code>window_extensions</code>、<code>next_defect_counts</code>、<code>auto.py</code></td><td>GRACE-1L の B2：欠陥 12 個までだと 0.480–0.544 で切れた</td></tr>
+<tr><td>4</td><td>緩和したセルが元の構造を保つかの確認（形のひずみ 2 % 超は別の相として除く；空孔のセルは形だけで判定）</td><td><code>defect_ce.structure_check</code>、<code>shape_strain</code>、<code>run_defects.py … check</code></td><td>GRACE-1L の B2 の Ni 側（x ≥ 0.62）、ACE の B32・Al₂Li₃・Al₄Li₉ の Al 側</td></tr>
+<tr><td>5</td><td>構造を離れる側は 0 K の安定限界による下限と報告。その先は固相の熱力学積分（2000 原子以上、乱雑な欠陥、各組成 3 配置）で化合物の線を延長</td><td><code>ti_side.py … plan | submit | assemble</code>、<code>assemble.py</code>（<code>ti_&lt;化合物&gt;.json</code>）</td><td>GRACE-1L の B2 の Ni 側：準調和では 0.563（下限）、熱力学積分で 0.61 以上 0.68 未満</td></tr>
+<tr><td>6</td><td>掃引の温度範囲を加熱の試験で決める（構造を保つ温度、融解、空孔の跳び移り）</td><td><code>ti_side.py … probe</code>、<code>probe_limits</code>、<code>probe_hops</code></td><td>B2 の Ni 側：x = 0.66 は 590 K まで別の構造、0.74 は B2 として存在しない</td></tr>
+<tr><td>7</td><td>欠陥の配置のクラスター展開 + 半大正準モンテカルロ（凸包に乗る、または近い化合物；反サイトのみ）。取り出しの繰り返しで学習範囲の外を確かめる</td><td><code>defect_ce.run</code>、<code>training_plan</code>、<code>fit_expansion</code>、<code>harvest</code>、<code>sgc_scan</code>、<code>branch_free_energy</code>、<code>defect_ce_mc.py</code></td><td>ACE Al–Li：点欠陥のモデルと化学量論の近くで 0.1 meV/atom 以内、幅は 0.003–0.012 広い</td></tr>
+<tr><td>8</td><td>規則構造を保てない化合物は、格子の上の相として乱雑な状態からの積分で扱う。固溶体と同じ格子なら同じ相として凸包に入れる</td><td><code>defect_ce.lattice_free_energy</code>、<code>canonical_snapshots</code>、<code>assemble.py … lattice=…</code></td><td>GRACE-FS の Al–Li：Al₃Li は fcc の固溶体の一部になる</td></tr>
+</tbody></table>
+<p><strong>主な数値</strong>。ACE Al–Li（300–700 K、構造の確認後）：Al₃Li は 300 K で x = 0.250 の 1 点、B32 は 500 K で 0.500–0.522・700 K で 0.492–0.554、Al₂Li₃ は 500 K で 0.601–0.647、Al₄Li₉ は 500 K で 0.692–0.745。Ni–Al GRACE-1L：NiAl₃ 線状（1100 K まで、実験 1127 K）、Ni₂Al₃ 0.396–0.400（1360 K まで、実験 1406 K）、B2 の Al 側 0.458（1560 K、実験 約 0.45）、Ni 側 0.61 以上 0.68 未満（SGTE 0.627–0.714）、L1₂ 0.722–0.778（1160 K）。Ni–Al EAM：B2 0.482–0.614（1160 K）。GRACE-FS Al–Li：fcc の固溶体が x = 0.26–0.29 まで、B32 は 0.40（計算範囲の端）から 0.60–0.68、x = 0.67–0.80 は判定できない。</p>
+<p><strong>確かめ</strong>。熱力学積分の一般化したスクリプトは、専用スクリプトの結果ファイルを完全に再現する。加熱の試験で決めた温度範囲での熱力学積分 11 本は、人が与えた範囲での結果・以前の表と −1.6〜+3.7 meV/atom で一致した（配置のばらつき 0.5–1.7 meV/atom）。欠陥の配置のモンテカルロと格子の相の自由エネルギーは、答えの分かっている格子模型でテストしている（<code>tests/test_defect_ce.py</code>）。</p>
+<p><strong>限界</strong>。(1) 0 K の緩和 + 準調和近似は、0 K で力学的に不安定な組成（高温でだけ安定な相）を扱えない：構造の確認で検出し、熱力学積分に切り替える。(2) 幅の端が 1–2 meV/atom の差で決まる所は範囲でしか言えない。(3) 熱力学積分の投入には、系ごとに AiiDA の WorkChain と LAMMPS の設定の登録が要る。(4) 温度範囲を決める係数（0.75、100 K、3 %、2 Å²、0.8）は NiAl の B2 で合わせた経験値。(5) 欠陥の配置のモンテカルロは反サイトだけ（空孔は格子模型に入らない）。(6) 熱力学積分の結果ファイルは化合物ごとに 1 つ（片側だけ）。(7) つなぎ目での準調和と熱力学積分のずれ（B2 で −4〜−10 meV/atom）は、組成によらないと仮定して平行移動している。</p>
+
 <h2>4. 実装中に見つかった落とし穴（修正済み）</h2>
 <ul>
 <li>phonopy の固定メッシュ <code>[4,4,4]</code> は <code>primitive_matrix='auto'</code> で基本胞が小さい純元素・規則相では q 点 64 個しかなく、1500 K の F が 18 meV/atom ずれた（例 7）。メッシュは長さ（密度）で指定する（<code>mesh=60.0</code>）。</li>
@@ -179,6 +195,7 @@
 <li>04B の補正は調和近似で、液相側の量子効果は扱わない。</li>
 <li>誤差伝播は相ごとの一様オフセット（＋任意の傾き）。組成依存の誤差は未対応。</li>
 <li><code>sqs_sqsgenerator</code> は未テスト（icet 経路を使う）。</li>
+<li>化合物の手順（3.10）：熱力学積分の投入は系ごとの登録が要る；欠陥の配置のモンテカルロは反サイトのみ；mapping 型の境界追跡は未実装（<code>docs/boundary-tracing.html</code>）；AiiDA の WorkChain には化合物の手順を入れていない（例のスクリプトで行う）。</li>
 </ul>
 
 <h2>6. 出典</h2>
