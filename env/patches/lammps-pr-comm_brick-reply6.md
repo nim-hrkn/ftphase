@@ -1,9 +1,15 @@
-<!-- Draft reply 6 for lammps/lammps PR #5301: report after merging develop (e6dfbdf57f) into the PR branch and pushing the merge
-     commit 8829acc05b to nim-hrkn:fix-pair-comm-buffer-growth-develop on 2026-12-15. Not posted by Claude; the user posts it.
-     Tests: env/lammps-cpu-mliap-dyn/{test/run_tests_merge.out,regress/run_regress_merge.out},
+<!-- FACT SHEET for a comment on lammps/lammps PR #5301 (state of 2026-12-15) - NOT a text to paste.
+     LAMMPS .github/CODE_OF_CONDUCT.md ("Anonymous and AI-generated Interactions", added 2026-11-30): comments to maintainers are
+     to be written by humans in their own words; AI-generated comments are to be avoided; context from an AI interaction may be
+     included only if disclosed as such (a '>' quote or a clearly marked section with an explanatory comment above).
+     So: the user writes the comment themselves and may use the facts below; if the test list is included as it stands, it
+     goes in as a marked quote ("results collected by an AI tool").
+     Facts: develop e6dfbdf57f merged into the PR branch, merge commit 8829acc05b pushed to
+     nim-hrkn:fix-pair-comm-buffer-growth-develop on 2026-12-15; CI of 8829acc05b: all six workflows succeeded.
+     Test outputs: env/lammps-cpu-mliap-dyn/{test/run_tests_merge.out,regress/run_regress_merge.out},
      env/lammps-gpu-mliap-dyn/test/{gpu_dyn.23430.out,routed_ms5M_v*.log},
-     env/lammps-cpu-mliap-asan-dyn/test/asan_tests_merge.out (mygarden5). CI runs of 8829acc05b: all six succeeded.
-     Text to post starts below this comment. -->
+     env/lammps-cpu-mliap-asan-dyn/test/asan_tests_merge.out (mygarden5).
+     The English text below was written by Claude as a summary of these facts. -->
 
 The branch had a conflict with develop after "KOKKOS ML-IAP: use the device pair communication for the feature exchange"
 went in, so I merged the current develop (e6dfbdf57f) into it and pushed the merge commit.
