@@ -40,4 +40,9 @@ cmake "$SRC/cmake" \
   2>&1 | tee cmake.log
 make -j 10 2>&1 | tee make.log
 make install 2>&1 | tail -3
-"$ROOT/bin/lmp_asan" -h | grep -E "LAMMPS \(|KOKKOS|Installed" | head -4
+# An ASan binary linked to the conda OpenMPI needs two settings to start at all (checked 2026-12-15): without
+# OMPI_MCA_memory=^patcher it dies with "Illegal instruction" (OpenMPI's memory patcher against the ASan interceptors), and
+# without detect_leaks=0 LeakSanitizer reports leaks inside OpenMPI/pmix at exit (exit code 1). Without them this check made
+# the script return 1 although the build and the install had succeeded. The tests (test/asan_tests.sh) set both.
+ASAN_OPTIONS=detect_leaks=0:verify_asan_link_order=0 OMPI_MCA_memory=^patcher PRTE_MCA_memory=^patcher \
+  "$ROOT/bin/lmp_asan" -h | grep -E "LAMMPS \(|KOKKOS|Installed" | head -4
