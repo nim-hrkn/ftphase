@@ -27,6 +27,12 @@ Tests with the merged source (same set as before):
 - `examples/melt` (brick and tiled) and `examples/mliap/in.mliap.unified.lj.Ar`, 1 and 4 ranks, plain and with Kokkos: thermo
   output equal to the reference logs.
 
+A note on the AddressSanitizer runs, in case someone repeats them: the binary is linked to the conda-forge OpenMPI 5, and it
+only runs cleanly with two settings. Without `OMPI_MCA_memory=^patcher` it stops with "Illegal instruction" at startup, and
+without `ASAN_OPTIONS=detect_leaks=0` LeakSanitizer reports leaks inside OpenMPI/PMIx at exit (exit code 1), also for
+`lmp -h`. Neither comes from LAMMPS code. My build script ran its final `lmp -h` check without them and therefore returned an
+error although the build had succeeded; the tests themselves always set both.
+
 Not tested: more than one MPI rank on GPUs (I have a single GPU per node).
 
 The CI runs of the merge commit all pass. The earlier runs of this branch were never started and expired after 30 days, which
